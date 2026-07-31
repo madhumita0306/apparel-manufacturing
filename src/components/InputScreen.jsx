@@ -51,10 +51,7 @@ export default function InputScreen({ onDataLoaded }) {
   const [lineName, setLineName] = useState('Line 1'); // Actual string
   const [operations, setOperations] = useState([]);
 
-  // Variables
-  const [targetOutput, setTargetOutput] = useState(80);
-  const [operatorRating, setOperatorRating] = useState(75);
-  const [allowance, setAllowance] = useState(15);
+  // Variables removed as per client feedback (no SAM/rating/allowance calculations)
   
   // Load initial active template once on mount
   useEffect(() => {
@@ -99,7 +96,7 @@ export default function InputScreen({ onDataLoaded }) {
   };
 
   const loadParsedLine = (key) => {
-    const processed = processTimeStudy(fileData[key], parseFloat(targetOutput), parseFloat(operatorRating), parseFloat(allowance));
+    const processed = processTimeStudy(fileData[key]);
     if (processed) onDataLoaded(processed, key);
     else setError('Could not process valid operations from this line data. Ensure standard column formatting.');
   };
@@ -111,7 +108,7 @@ export default function InputScreen({ onDataLoaded }) {
     
     if (key === 'NEW') {
       setLineName('Custom Line');
-      setOperations([{ id: Date.now(), name: 'New Operation 1', times: Array(15).fill('') }]);
+      setOperations([{ id: Date.now(), name: 'New Operation 1', times: Array(5).fill('') }]);
       return;
     }
     
@@ -120,7 +117,7 @@ export default function InputScreen({ onDataLoaded }) {
     setOperations(opsList.map((name, idx) => ({
       id: Date.now() + idx, 
       name: name, 
-      times: Array(15).fill('') 
+      times: Array(5).fill('') 
     })));
   };
 
@@ -140,7 +137,7 @@ export default function InputScreen({ onDataLoaded }) {
   };
 
   // Operation Add/Edit/Remove
-  const addOperation = () => setOperations([...operations, { id: Date.now(), name: `Operation ${operations.length + 1}`, times: Array(15).fill('') }]);
+  const addOperation = () => setOperations([...operations, { id: Date.now(), name: `Operation ${operations.length + 1}`, times: Array(5).fill('') }]);
   const removeOperation = (id) => { if (operations.length > 1) setOperations(operations.filter(op => op.id !== id)); };
   const updateOperationName = (id, newName) => setOperations(operations.map(op => op.id === id ? { ...op, name: newName } : op));
   const updateTime = (opId, timeIndex, value) => {
@@ -157,7 +154,7 @@ export default function InputScreen({ onDataLoaded }) {
   const processManualData = () => {
     const formattedData = operations.map(op => {
       const row = { "Column1": op.name };
-      const keys = ["Cycle time or no.of pieces", "Column3", "Column4", "Column5", "Column6", "Column7", "Column8", "Column9", "Column10", "Column11", "Column12", "Column13", "Column14", "Column15", "Column16"];
+      const keys = ["Cycle time or no.of pieces", "Column3", "Column4", "Column5", "Column6"];
       
       let hasData = false;
       keys.forEach((k, i) => {
@@ -175,7 +172,7 @@ export default function InputScreen({ onDataLoaded }) {
       return;
     }
 
-    const processed = processTimeStudy(formattedData, parseFloat(targetOutput), parseFloat(operatorRating), parseFloat(allowance));
+    const processed = processTimeStudy(formattedData);
     if (processed) {
       setError('');
       onDataLoaded(processed, lineName);
@@ -190,7 +187,7 @@ export default function InputScreen({ onDataLoaded }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>Line Initialization & Data Input</h2>
-          <p style={{ color: 'var(--text-secondary)' }}>Input or upload 15-cycle time study observations to generate live heuristics.</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Input or upload 5-cycle time study observations to identify line bottlenecks.</p>
         </div>
         
         {/* Toggle Mode (3-Way) */}
@@ -213,20 +210,7 @@ export default function InputScreen({ onDataLoaded }) {
       </div>
       
       {/* Global Config */}
-      <div style={{ display: 'flex', gap: '16px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '24px' }}>
-         <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 'bold', marginBottom: '8px', textTransform: 'uppercase' }}>Target Line Output (units/hr)</label>
-            <input type="number" value={targetOutput} onChange={e=>setTargetOutput(e.target.value)} style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--glass-border)', color: '#fff', padding: '12px', borderRadius: '6px', fontSize: '1rem' }} />
-         </div>
-         <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 'bold', marginBottom: '8px', textTransform: 'uppercase' }}>Assumed Operator Rating (%)</label>
-            <input type="number" value={operatorRating} onChange={e=>setOperatorRating(e.target.value)} style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--glass-border)', color: '#fff', padding: '12px', borderRadius: '6px', fontSize: '1rem' }} />
-         </div>
-         <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 'bold', marginBottom: '8px', textTransform: 'uppercase' }}>Allowance Standard (%)</label>
-            <input type="number" value={allowance} onChange={e=>setAllowance(e.target.value)} style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--glass-border)', color: '#fff', padding: '12px', borderRadius: '6px', fontSize: '1rem' }} />
-         </div>
-      </div>
+      {/* Global config parameters removed as per client feedback */}
       
       {/* File Loader UI (Shared for JSON & XLS) */}
       {(inputType === 'json' || inputType === 'xls') && (
@@ -254,7 +238,7 @@ export default function InputScreen({ onDataLoaded }) {
                   <ul style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', paddingLeft: '16px', margin: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <li><strong>Row 1:</strong> Ignored (Used for Headers)</li>
                     <li><strong>Column A:</strong> Operation Names</li>
-                    <li><strong>Columns B-P:</strong> Numeric Cycle Times</li>
+                    <li><strong>Columns B-F:</strong> 5 Numeric Cycle Times</li>
                     <li><strong>Sheets:</strong> Place each Line on a different Tab</li>
                   </ul>
                 </div>
@@ -320,7 +304,7 @@ export default function InputScreen({ onDataLoaded }) {
                   <thead>
                      <tr>
                         <th style={{ minWidth: '200px' }}>Operation Description ({lineName})</th>
-                        {[...Array(15)].map((_, i) => <th key={i} style={{ textAlign: 'center', width: '45px', color: 'var(--text-muted)' }}>{i + 1}</th>)}
+                        {[...Array(5)].map((_, i) => <th key={i} style={{ textAlign: 'center', width: '45px', color: 'var(--text-muted)' }}>{i + 1}</th>)}
                         <th style={{ width: '50px' }}>Act</th>
                      </tr>
                   </thead>

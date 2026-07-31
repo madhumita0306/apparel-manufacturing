@@ -6,13 +6,16 @@ import autoTable from 'jspdf-autotable';
 export default function OperationDashboard({ data }) {
   if (!data || !data.operations) return null;
 
+  // Sort operations by average cycle time descending to highlight the highest times first
+  const sortedOperations = [...data.operations].sort((a, b) => b.avgCycleTime - a.avgCycleTime);
+
   const handleDownloadPDF = () => {
     const doc = new jsPDF();
     const currentDate = new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString();
     
     // Title
     doc.setFontSize(18);
-    doc.text('Live Operation Analysis Report', 14, 22);
+    doc.text('Bottleneck Identification Report', 14, 22);
     
     // Subtitle (Date)
     doc.setFontSize(11);
@@ -20,16 +23,16 @@ export default function OperationDashboard({ data }) {
     doc.text(`Generated on: ${currentDate}`, 14, 30);
     
     // Table Structure
-    const tableColumn = ["Operation Name", "SAM (Mins)", "Capacity (pcs/hr)", "Normal Time (NT)", "Status"];
+    const tableColumn = ["Operation Name", "Average Cycle Time (seconds)", "Status"];
     const tableRows = [];
 
-    data.operations.forEach(op => {
+    sortedOperations.forEach(op => {
+      const statusText = op.status === 'red' ? 'Potential Bottleneck' : 
+                         op.status === 'yellow' ? 'Needs Monitoring' : 'Normal';
       const opData = [
         op.name,
-        op.sam.toFixed(3),
-        op.capacity,
-        op.nt.toFixed(2),
-        op.status.charAt(0).toUpperCase() + op.status.slice(1)
+        `${op.avgCycleTime}s`,
+        statusText
       ];
       tableRows.push(opData);
     });
@@ -39,18 +42,18 @@ export default function OperationDashboard({ data }) {
       body: tableRows,
       startY: 35,
       theme: 'grid',
-      headStyles: { fillColor: [59, 130, 246] }
+      headStyles: { fillColor: [239, 68, 68] } // Red theme for bottleneck focus
     });
 
     const fileDate = new Date().toISOString().split('T')[0];
-    doc.save(`Operation_Analysis_${fileDate}.pdf`);
+    doc.save(`Bottleneck_Analysis_${fileDate}.pdf`);
   };
 
   const getStatusBadge = (status) => {
     switch(status) {
       case 'green': return <span className="status-badge normal"><CheckCircle size={14} style={{marginRight: '6px'}}/> Normal</span>;
-      case 'yellow': return <span className="status-badge attention"><AlertCircle size={14} style={{marginRight: '6px'}}/> Needs Attention</span>;
-      case 'red': return <span className="status-badge critical"><Clock size={14} style={{marginRight: '6px'}}/> Bottleneck</span>;
+      case 'yellow': return <span className="status-badge attention"><AlertCircle size={14} style={{marginRight: '6px'}}/> Needs Monitoring</span>;
+      case 'red': return <span className="status-badge critical"><Clock size={14} style={{marginRight: '6px'}}/> Potential Bottleneck</span>;
       default: return null;
     }
   };
@@ -59,7 +62,7 @@ export default function OperationDashboard({ data }) {
     <div className="glass-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
       <div style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <h2 style={{ fontSize: '1.25rem' }}>Live Operation Analysis</h2>
+          <h2 style={{ fontSize: '1.25rem' }}>Bottleneck Identification</h2>
           <button 
             onClick={handleDownloadPDF}
             style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--accent)', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontSize: '0.875rem', cursor: 'pointer', fontWeight: 'bold' }}
@@ -72,15 +75,15 @@ export default function OperationDashboard({ data }) {
         <div style={{ display: 'flex', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem' }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--status-green)' }}></div>
-            <span>0.2 - 0.5</span>
+            <span>Normal (&lt; 31s)</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem' }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--status-yellow)' }}></div>
-            <span>0.5 - 0.7</span>
+            <span>Needs Monitoring (31-45s)</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem', fontWeight: 'bold' }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--status-red)', boxShadow: '0 0 8px var(--status-red)' }}></div>
-            <span style={{ color: 'var(--status-red)' }}>≥ 0.8</span>
+            <span style={{ color: 'var(--status-red)' }}>Potential Bottleneck (&gt; 45s)</span>
           </div>
         </div>
       </div>
@@ -90,23 +93,19 @@ export default function OperationDashboard({ data }) {
           <thead>
             <tr>
               <th>Operation Name</th>
-              <th>SAM (Mins)</th>
-              <th>Capacity (pcs/hr)</th>
-              <th>Normal Time (NT)</th>
+              <th>Average Cycle Time (seconds)</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
-            {data.operations.map((op, idx) => (
+            {sortedOperations.map((op, idx) => (
               <tr key={idx} style={{ 
                 background: op.status === 'red' ? 'var(--status-red-bg)' : 
                            op.status === 'yellow' ? 'var(--status-yellow-bg)' : 'transparent',
                 borderLeft: `4px solid var(--status-${op.status})` 
               }}>
                 <td style={{ fontWeight: '500', color: op.status === 'red' ? '#fff' : 'inherit' }}>{op.name}</td>
-                <td style={{ fontWeight: '600' }}>{op.sam.toFixed(3)}</td>
-                <td style={{ fontWeight: '600', color: 'var(--accent)' }}>{op.capacity}</td>
-                <td>{op.nt.toFixed(2)}</td>
+                <td style={{ fontWeight: '600' }}>{op.avgCycleTime.toFixed(2)}s</td>
                 <td>{getStatusBadge(op.status)}</td>
               </tr>
             ))}

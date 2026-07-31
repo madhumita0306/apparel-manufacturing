@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import './index.css';
-import { Upload, BarChart2, Activity, Users, Lightbulb, Target } from 'lucide-react';
+import { Upload, BarChart2, Activity } from 'lucide-react';
 
 import InputScreen from './components/InputScreen';
 import OperationDashboard from './components/OperationDashboard';
 import VisualCharts from './components/VisualCharts';
-import LineBalancing from './components/LineBalancing';
-import Recommendations from './components/Recommendations';
-import OperationDeepDive from './components/OperationDeepDive';
 
 function App() {
   const [activeTab, setActiveTab] = useState('input');
@@ -22,9 +19,6 @@ function App() {
     setActiveTab('dashboard'); // Auto-switch to dash on load
   };
 
-  // Removed renderContent since we will conditionally display items inline
-  // to preserve local state in the InputScreen component across tab switches.
-
   return (
     <div className="app-container">
       {/* Sidebar Navigation */}
@@ -35,17 +29,14 @@ function App() {
           </div>
           <div>
             <h2 style={{ fontSize: '1.25rem', color: '#fff' }}>Sewing</h2>
-            <p style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: '600' }}>Automation Decision Support</p>
+            <p style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: '600' }}>Bottleneck Analytics</p>
           </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
           <NavButton icon={<Upload size={20} />} label="Data Input" active={activeTab === 'input'} onClick={() => setActiveTab('input')} />
-          <NavButton icon={<Activity size={20} />} label="Operation Analysis" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} disabled={!lineData} />
-          <NavButton icon={<Target size={20} />} label="Operation Deep Dive" active={activeTab === 'deepdive'} onClick={() => setActiveTab('deepdive')} disabled={!lineData} />
+          <NavButton icon={<Activity size={20} />} label="Bottleneck Identification" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} disabled={!lineData} />
           <NavButton icon={<BarChart2 size={20} />} label="Visual Charts" active={activeTab === 'charts'} onClick={() => setActiveTab('charts')} disabled={!lineData} />
-          <NavButton icon={<Users size={20} />} label="Line Balancing" active={activeTab === 'balancing'} onClick={() => setActiveTab('balancing')} disabled={!lineData} />
-          <NavButton icon={<Lightbulb size={20} />} label="Recommendations" active={activeTab === 'recommendations'} onClick={() => setActiveTab('recommendations')} disabled={!lineData} />
         </div>
 
         {/* Footer info in sidebar */}
@@ -60,11 +51,8 @@ function App() {
           <div>
             <h1 style={{ fontSize: '1.5rem', fontWeight: '600', color: '#fff' }}>
               {activeTab === 'input' && "Data Initialization"}
-              {activeTab === 'dashboard' && "Operation Live Analysis"}
-              {activeTab === 'deepdive' && "Specific Operation Analytics"}
-              {activeTab === 'charts' && "Production Visualizations"}
-              {activeTab === 'balancing' && "Operator Line Balancing"}
-              {activeTab === 'recommendations' && "AI Recommendations"}
+              {activeTab === 'dashboard' && "Bottleneck Identification"}
+              {activeTab === 'charts' && "Visual Chart Page"}
             </h1>
             <p style={{ fontSize: '0.875rem', marginTop: '4px' }}>
               {activeLineName}
@@ -74,13 +62,15 @@ function App() {
           {lineData && (
             <div style={{ display: 'flex', gap: '32px', alignItems: 'center' }}>
               <div style={{ textAlign: 'right' }}>
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Overall Efficiency</p>
-                <h2 style={{ color: 'var(--status-green)', fontSize: '1.75rem' }}>{lineData.efficiency}%</h2>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Operations</p>
+                <h2 style={{ fontSize: '1.75rem', color: '#fff' }}>{lineData.totalOperations}</h2>
               </div>
               <div style={{ width: '1px', height: '40px', background: 'var(--glass-border)' }}></div>
               <div style={{ textAlign: 'left' }}>
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Target Output</p>
-                <h2 style={{ fontSize: '1.75rem', color: '#fff' }}>{lineData.targetOutput}/hr</h2>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Peak Bottleneck</p>
+                <h2 style={{ color: 'var(--status-red)', fontSize: '1.25rem', maxWidth: '250px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={lineData.peakBottleneck ? `${lineData.peakBottleneck.name} (${lineData.peakBottleneck.avgCycleTime}s)` : 'None'}>
+                  {lineData.peakBottleneck ? `${lineData.peakBottleneck.name} (${lineData.peakBottleneck.avgCycleTime}s)` : 'None'}
+                </h2>
               </div>
             </div>
           )}
@@ -92,10 +82,7 @@ function App() {
           </div>
 
           {activeTab === 'dashboard' && <OperationDashboard data={lineData} />}
-          {activeTab === 'deepdive' && <OperationDeepDive data={lineData} />}
           {activeTab === 'charts' && <VisualCharts data={lineData} />}
-          {activeTab === 'balancing' && <LineBalancing data={lineData} />}
-          {activeTab === 'recommendations' && <Recommendations data={lineData} />}
         </section>
       </main>
     </div>
